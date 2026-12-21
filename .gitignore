@@ -1,0 +1,5 @@
+# No guardar secretos ni datos generados en el repositorio.
+.env
+data/consultas.db
+data/export/*
+!data/export/.gitkeep
