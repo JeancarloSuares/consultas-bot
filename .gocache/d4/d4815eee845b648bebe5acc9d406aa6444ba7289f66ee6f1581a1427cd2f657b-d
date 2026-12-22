@@ -1,8 +1,0 @@
-=== RUN   TestHora12
---- PASS: TestHora12 (0.00s)
-=== RUN   TestTextoConsulta
---- PASS: TestTextoConsulta (0.00s)
-=== RUN   TestAgrupar
---- PASS: TestAgrupar (0.00s)
-PASS
-ok  	github.com/JeancarloSuares/consultas-bot	0.787s

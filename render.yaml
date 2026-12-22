@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: consultas-bot
+    runtime: go
+    plan: starter
+    buildCommand: go build -o app ./cmd/consultas-bot
+    startCommand: ./app
+    disk:
+      name: consultas-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: TELEGRAM_TOKEN
+        sync: false
+      - key: GRUPO_ID
+        sync: false
+      - key: PANEL_USER
+        sync: false
+      - key: PANEL_PASS
+        sync: false
+      - key: CATALOGO
+        value: config/catalogo.json
+      - key: PALABRAS
+        value: config/palabras.txt
+      - key: DB_PATH
+        value: /var/data/consultas.db
+      - key: EXCEL_PLANTILLA
+        value: /var/data/plantilla.xlsx
+      - key: EXCEL_EXPORT_DIR
+        value: /var/data/export
+      - key: RESPONDER
+        value: "0"
+      - key: ETAPA_ACTUAL
+        value: Prematrícula

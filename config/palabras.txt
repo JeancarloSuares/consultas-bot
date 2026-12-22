@@ -1,0 +1,46 @@
+# Palabras extra que hacen que un mensaje se analice con Groq.
+#
+# El bot descarta SIN gastar Groq los mensajes que no tengan un signo de
+# pregunta, ni palabras típicas de una consulta (sección, abrir, cupo, horario...),
+# ni el nombre de una clase del catálogo. Si ves que se le escapa alguna
+# consulta, agregá aquí cómo la escriben tus compañeros.
+#
+#   palabra             coincide con cualquier palabra que EMPIECE así
+#                       (temprano -> temprano, tempranito)
+#   dos o más palabras  coincide si el mensaje contiene esa frase
+#   =abreviatura        solo coincide con esa palabra exacta (para siglas cortas)
+#
+# Las tildes y mayúsculas no importan. Guardá el archivo y reiniciá el bot.
+
+# Cómo piden aperturas y cambios
+otra seccion
+nueva seccion
+mas cupos
+cambio de
+cambiar de
+mover de
+temprano
+tempranito
+distancia
+bimodal
+b-learning
+blearning
+
+# Abreviaturas y nombres cortos de materias
+progra
+algoritmos
+=poo
+=bd
+=ia
+=ed
+=so
+=so1
+=so2
+redes 1
+redes 2
+redes i
+redes ii
+sistemas operativos
+base de datos
+estructura de datos
+estructuras de datos
