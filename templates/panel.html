@@ -1,16 +1,71 @@
 <!-- Panel web de consultas. Interfaz prevista con HTMX y Tailwind CSS. -->
+{{define "fila"}}
+<tr class="border-b align-top {{if eq .Estado "verde"}}bg-green-100{{else if eq .Estado "rojo"}}bg-red-100{{else}}bg-blue-100{{end}}">
+  <td class="p-2 font-medium">{{.Clase}}</td>
+  <td class="p-2 whitespace-nowrap">
+    {{if eq .Plan "por_confirmar"}}
+      <span class="text-xs text-gray-600">¿Qué plan?</span>
+      <button class="text-xs border bg-white px-1 rounded" hx-post="/plan/{{.ID}}/nuevo" hx-target="closest tr" hx-swap="outerHTML">nuevo</button>
+      <button class="text-xs border bg-white px-1 rounded" hx-post="/plan/{{.ID}}/viejo" hx-target="closest tr" hx-swap="outerHTML">viejo</button>
+    {{else}}{{.Plan}}{{end}}
+  </td>
+  <td class="p-2 whitespace-nowrap">{{.Horario}}</td>
+  <td class="p-2 text-sm text-gray-700">
+    <div class="text-xs text-gray-500">{{.Usuario}}</div>
+    {{.Texto}}
+  </td>
+  <td class="p-2 whitespace-nowrap">
+    <button title="Pendiente" hx-post="/estado/{{.ID}}/pendiente" hx-target="closest tr" hx-swap="outerHTML">🟦</button>
+    <button title="Hay posibilidad" hx-post="/estado/{{.ID}}/verde" hx-target="closest tr" hx-swap="outerHTML">🟩</button>
+    <button title="No es posible" hx-post="/estado/{{.ID}}/rojo" hx-target="closest tr" hx-swap="outerHTML">🟥</button>
+    <button title="Borrar" class="ml-2 opacity-60" hx-post="/borrar/{{.ID}}" hx-target="closest tr" hx-swap="outerHTML" hx-confirm="¿Borrar esta consulta?">🗑</button>
+  </td>
+</tr>
+{{end}}
+
+{{define "tabla"}}{{range .}}{{template "fila" .}}{{else}}<tr><td colspan="5" class="p-4 text-gray-500">No hay consultas con ese filtro.</td></tr>{{end}}{{end}}
+
+{{define "top"}}
+<ul class="text-sm space-y-1">
+  {{range .}}<li><span class="font-semibold">{{.Total}}×</span> {{.Clase}} <span class="text-gray-500">({{.Horario}})</span></li>
+  {{else}}<li class="text-gray-500">Todavía no hay consultas.</li>{{end}}
+</ul>
+{{end}}
+
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Panel de consultas</title>
-  <!-- TODO: agregar aquí HTMX y Tailwind CSS. -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
 </head>
-<body>
-  <main>
-    <h1>Panel de consultas</h1>
-    <!-- TODO: mostrar consultas y controles de exportación. -->
-  </main>
-</body>
-</html>
+<body class="bg-gray-50 p-4 max-w-6xl mx-auto">
+  <div class="flex items-center justify-between mb-4">
+    <h1 class="text-2xl font-bold">Consultas de apertura de secciones</h1>
+    <a href="/exportar" class="bg-green-600 text-white px-3 py-2 rounded hover:bg-green-700">Exportar a Excel</a>
+  </div>
+
+  {{if .SinPlan}}
+  <p class="mb-4 text-sm bg-yellow-100 border border-yellow-300 rounded p-2">
+    Hay {{.SinPlan}} consulta(s) sin plan asignado. No se exportan al Excel hasta que elijas nuevo o viejo.
+  </p>
+  {{end}}
+
+  <div class="grid md:grid-cols-2 gap-6 mb-6">
+    <div>
+      <h2 class="font-semibold mb-2">Más pedidas · Plan nuevo (ISC)</h2>
+      {{template "top" .TopNuevo}}
+    </div>
+    <div>
+      <h2 class="font-semibold mb-2">Más pedidas · Plan viejo (IS)</h2>
+      {{template "top" .TopViejo}}
+    </div>
+  </div>
+
+  <form class="flex gap-2 mb-3" hx-get="/tabla" hx-target="#tabla" hx-trigger="change">
+    <select name="plan" class="border rounded p-1 bg-white">
+      <option value="">Todos los planes</option>
+      <option value="nuevo">Plan nuevo</option>
+      <option value="viejo">Plan viejo</option>

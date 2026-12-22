@@ -1,5 +1,13 @@
 # No guardar secretos ni datos generados en el repositorio.
+# Secretos
 .env
-data/consultas.db
-data/export/*
-!data/export/.gitkeep
+
+# Datos de estudiantes (mensajes de Telegram y el Excel de trabajo)
+data/*.db
+data/*.db-*
+data/export/
+data/plantilla.xlsx
+
+# Binarios
+consultas-bot
+consultas-bot.exe

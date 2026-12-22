@@ -1,0 +1,9 @@
+./catalogo.go
+./db.go
+./excel.go
+./groq.go
+./main.go
+./telegram.go
+./util.go
+./web.go
+./catalogo_test.go
