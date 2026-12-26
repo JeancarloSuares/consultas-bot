@@ -255,6 +255,8 @@ func iniciarWeb() {
 		http.ServeFile(w, r, ruta)
 	})
 
+	registrarHerramientas(mux)
+
 	puerto := os.Getenv("PORT")
 	if puerto == "" {
 		puerto = "8080"

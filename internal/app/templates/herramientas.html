@@ -1,0 +1,16 @@
+{{define "herramientas"}}
+<div id="herramientas" class="mb-4 p-3 rounded border bg-white flex flex-wrap items-end gap-4">
+  <div>
+    <div class="text-sm font-semibold">Plantilla de Excel</div>
+    <div class="text-xs text-gray-600">
+      {{if .Existe}}Cargada · última actualización {{.Fecha}}{{else}}Todavía no hay plantilla: subí tu Excel de matrícula.{{end}}
+    </div>
+  </div>
+  <form class="flex items-end gap-2" hx-post="/plantilla" hx-encoding="multipart/form-data" hx-target="#herramientas" hx-swap="outerHTML">
+    <input type="file" name="archivo" accept=".xlsx" class="text-sm">
+    <button class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">Subir plantilla</button>
+  </form>
+  <a href="/respaldo" class="border bg-white px-3 py-1 rounded hover:bg-gray-100 text-sm">Descargar respaldo (.db)</a>
+  {{if .Mensaje}}<div class="w-full text-sm {{if .Error}}text-red-700{{else}}text-green-700{{end}}">{{.Mensaje}}</div>{{end}}
+</div>
+{{end}}

@@ -127,6 +127,7 @@
   </div>
 
   {{template "captura" .Captura}}
+  <div hx-get="/herramientas" hx-trigger="load" hx-swap="outerHTML"></div>
   {{template "vista" .Vista}}
 </body>
 </html>
