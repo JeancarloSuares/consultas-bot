@@ -52,6 +52,11 @@ go run ./cmd/consultas-bot importar result.json
 - **Estadísticas:** barras con las clases más solicitadas, cuántas consultas tuvo cada una y su horario más pedido. Cambian según el plan y el rango de fechas elegidos en los filtros.
 - **Filtro previo a Groq:** antes de llamar a Groq se descartan los mensajes que no parecen consultas (sin signo de pregunta, sin palabras típicas ni nombre de clase). Para agregar palabras, editá `config/palabras.txt` y reiniciá el bot.
 
+## Herramientas del panel
+
+- **Subir plantilla:** carga tu Excel de matrícula desde el navegador. Solo lo reemplaza si es un `.xlsx` con las hojas `Consultas IS` y `Consultas ISC`; la plantilla anterior queda como `plantilla.xlsx.bak`.
+- **Descargar respaldo (.db):** baja una copia consistente de la base de datos SQLite.
+
 ## Mantener el catálogo (`config/catalogo.json`)
 
 - **Cerrar una clase del plan viejo:** agregarle `"activa": false`.
@@ -66,6 +71,9 @@ No hace falta tocar el código. Las equivalencias vienen de la tabla oficial de 
 - `internal/app/templates`: plantilla HTML incluida en el binario.
 - `config`: catálogo y palabras que filtran o describen consultas.
 - `data`: base de datos, plantilla Excel local y exportaciones.
+- `Dockerfile`: imagen para Railway.
+- `render.yaml`: configuración alternativa para Render.
+
 ## Archivos
 
 | Archivo | Qué hace |
@@ -79,18 +87,29 @@ No hace falta tocar el código. Las equivalencias vienen de la tabla oficial de 
 | `internal/app/db.go` | SQLite |
 | `internal/app/web.go` / `internal/app/templates/panel.html` | panel (HTMX + Tailwind) |
 | `internal/app/excel.go` | exportación al Excel |
+| `internal/app/herramientas.go` / `internal/app/templates/herramientas.html` | subir plantilla y descargar respaldo |
 
 ## Privacidad
 
 Los mensajes del grupo son de estudiantes. `.gitignore` deja fuera `.env`, la base de datos y el Excel de trabajo: no los subas al repo. Si publicás el panel en internet, poné `PANEL_USER` y `PANEL_PASS`.
 
-## Despliegue en Render
+## Despliegue en Railway
 
-El archivo `render.yaml` define un único servicio Go con un disco persistente montado en `/var/data`. La base SQLite, la plantilla Excel y los archivos exportados se guardan en ese disco. Se usa una sola instancia porque SQLite y el disco pertenecen a ese servicio.
+El `Dockerfile` de la raíz compila `./cmd/consultas-bot` y Railway lo detecta solo. La base SQLite, la plantilla de Excel y las exportaciones se guardan en un volumen montado en `/data`: el `Dockerfile` ya apunta `DB_PATH`, `EXCEL_PLANTILLA` y `EXCEL_EXPORT_DIR` a esa carpeta.
 
-1. Sube el repositorio a GitHub y crea un Blueprint en Render usando `render.yaml`.
-2. Completa `GROQ_API_KEY`, `TELEGRAM_TOKEN`, `GRUPO_ID`, `PANEL_USER` y `PANEL_PASS` cuando Render los solicite. Usa contraseñas propias y no subas `.env` al repositorio.
-3. Configura una clave SSH en Render y usa el comando SSH que aparece en el servicio. Desde PowerShell, copia la plantilla con `scp -s .\data\plantilla.xlsx SERVICIO@ssh.REGION.render.com:/var/data/plantilla.xlsx`. Sustituye `SERVICIO` y `REGION` por los valores que muestra Render. El archivo no se incluye en Git.
-4. Despliega el servicio y abre la URL que Render muestra. El panel requiere el usuario y contraseña configurados.
+1. En railway.com elegí *New Project* → *Deploy from GitHub repo* → `consultas-bot`.
+2. Agregale un **volumen** al servicio con ruta de montaje `/data`.
+3. En *Variables* cargá `GROQ_API_KEY`, `TELEGRAM_TOKEN`, `GRUPO_ID`, `PANEL_USER` y `PANEL_PASS`. Opcionales: `GROQ_MODEL`, `RESPONDER` y `ETAPA_ACTUAL` (ver `.env.example`). No definas `PORT`: Railway lo asigna.
+4. En *Settings* → *Networking* generá el dominio público. Ya viene con HTTPS.
+5. Abrí el dominio, entrá con `PANEL_USER` y `PANEL_PASS`, subí tu Excel con **Subir plantilla** y definí las fechas de captura.
+6. En los *Logs* tiene que aparecer `bot conectado como @...`.
 
-El servicio escucha en el puerto que Render proporciona. Los archivos descargables se conservan en `/var/data/export`.
+Cosas a tener en cuenta:
+
+- Sin `PANEL_USER` y `PANEL_PASS` el panel solo escucha dentro del contenedor y Railway no puede llegar a él.
+- Telegram solo deja que un programa a la vez lea los mensajes de un bot: apagá el que corra en tu computadora antes de prender el de Railway.
+- El contenedor corre como root a propósito: Railway monta los volúmenes como root y un usuario sin privilegios no podría escribir en `/data`.
+- El volumen es una sola copia de los datos. Bajá un respaldo con **Descargar respaldo (.db)** de vez en cuando.
+- En el plan Free, al terminar el trial de 30 días hay que pasarse al plan Free desde *Plans* y volver a desplegar; verificá que el volumen conserve los datos. Los nombres de los menús de Railway pueden variar.
+
+`render.yaml` queda como alternativa para Render, pero su disco persistente es de pago.
