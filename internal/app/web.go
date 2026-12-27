@@ -164,6 +164,7 @@ func iniciarWeb() {
 			falla(w, err)
 			return
 		}
+		w.Header().Set("HX-Trigger", "refrescar-stats")
 		render(w, "vista", v)
 	})
 

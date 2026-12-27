@@ -40,7 +40,7 @@
 {{end}}
 
 {{define "stats"}}
-<div id="stats" class="mb-6 bg-white rounded shadow-sm p-3" hx-get="/stats" hx-trigger="refrescar-stats from:body" hx-include="#filtros" hx-swap="outerHTML">
+<div id="stats" class="mb-6 bg-white rounded shadow-sm p-3" hx-get="/stats" hx-trigger="refrescar-stats from:body, change from:#filtros" hx-include="#filtros" hx-swap="outerHTML">
   <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
     <h2 class="font-semibold">Clases más solicitadas{{if .TituloPlan}} · {{.TituloPlan}}{{end}}</h2>
     <span class="text-sm text-gray-500">{{.Total}} consulta(s){{if .Rango}} · {{.Rango}}{{end}}</span>
@@ -69,6 +69,11 @@
   {{end}}
 
   <form id="filtros" class="flex flex-wrap items-end gap-3 mb-3" hx-get="/vista" hx-target="#vista" hx-swap="outerHTML" hx-trigger="change">
+    <label class="text-sm">Desde<br><input type="date" name="desde" value="{{.F.Desde}}" class="border rounded p-2 bg-white"></label>
+    <label class="text-sm">Hasta<br><input type="date" name="hasta" value="{{.F.Hasta}}" class="border rounded p-2 bg-white"></label>
+    <details class="w-full">
+      <summary class="cursor-pointer text-sm text-blue-700">Filtros adicionales: plan y estado</summary>
+      <div class="flex flex-wrap items-end gap-3 mt-2 rounded bg-gray-100 p-3">
     <label class="text-sm">Plan<br>
       <select name="plan" class="border rounded p-1 bg-white">
         <option value="">Todos los planes</option>
@@ -85,8 +90,8 @@
         <option value="rojo" {{if eq .F.Estado "rojo"}}selected{{end}}>🟥 No es posible</option>
       </select>
     </label>
-    <label class="text-sm">Desde<br><input type="date" name="desde" value="{{.F.Desde}}" class="border rounded p-1 bg-white"></label>
-    <label class="text-sm">Hasta<br><input type="date" name="hasta" value="{{.F.Hasta}}" class="border rounded p-1 bg-white"></label>
+      </div>
+    </details>
   </form>
 
   <div class="flex flex-wrap gap-2 mb-4 text-sm">
@@ -97,8 +102,6 @@
             hx-get="/vista" hx-include="#filtros" hx-vals='{"desde":"{{.Fecha}}","hasta":"{{.Fecha}}"}' hx-target="#vista" hx-swap="outerHTML">{{.Etiqueta}} · {{.Total}}</button>
     {{end}}
   </div>
-
-  {{template "stats" .Stats}}
 
   <div class="overflow-x-auto bg-white rounded shadow-sm">
     <table class="w-full text-left">
@@ -120,14 +123,51 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/htmx.org@2.0.4"></script>
 </head>
-<body class="bg-gray-50 p-4 max-w-6xl mx-auto">
-  <div class="flex items-center justify-between mb-4">
+<body class="bg-gray-50 p-4 sm:p-6 max-w-6xl mx-auto">
+  <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
     <h1 class="text-2xl font-bold">Consultas de apertura de secciones</h1>
-    <a href="/exportar" class="bg-green-600 text-white px-3 py-2 rounded hover:bg-green-700">Exportar a Excel</a>
-  </div>
+    <a href="/exportar" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">Exportar a Excel</a>
+  </header>
 
-  {{template "captura" .Captura}}
-  <div hx-get="/herramientas" hx-trigger="load" hx-swap="outerHTML"></div>
-  {{template "vista" .Vista}}
+  <nav class="flex gap-2 border-b border-gray-200 mb-4" role="tablist" aria-label="Secciones del panel">
+    <button type="button" role="tab" aria-selected="true" aria-controls="tab-consultas" data-tab="tab-consultas" class="tab-button px-4 py-2 border-b-2 border-blue-600 text-blue-700 font-medium">Consultas</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-resumen" data-tab="tab-resumen" class="tab-button px-4 py-2 border-b-2 border-transparent text-gray-600 hover:text-gray-900">Resumen</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-configuracion" data-tab="tab-configuracion" class="tab-button px-4 py-2 border-b-2 border-transparent text-gray-600 hover:text-gray-900">Configuración</button>
+  </nav>
+
+  <section id="tab-consultas" role="tabpanel" class="tab-panel">
+    <p class="mb-3 text-sm text-gray-600">Filtra las consultas por fecha, revisa los resultados y exporta el Excel con el botón de arriba.</p>
+    {{template "vista" .Vista}}
+  </section>
+
+  <section id="tab-resumen" role="tabpanel" class="tab-panel hidden">
+    <p class="mb-3 text-sm text-gray-600">Consulta qué clases se solicitan más y los horarios más pedidos según los filtros de consultas.</p>
+    {{template "stats" .Vista.Stats}}
+  </section>
+
+  <section id="tab-configuracion" role="tabpanel" class="tab-panel hidden">
+    <div class="mb-4 rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+      <strong>¿Qué puedes hacer aquí?</strong> Define cuándo el bot debe analizar mensajes nuevos y administra los archivos que usa el panel.
+    </div>
+    {{template "captura" .Captura}}
+    <div hx-get="/herramientas" hx-trigger="load" hx-swap="outerHTML"></div>
+  </section>
+
+  <script>
+    document.querySelectorAll('.tab-button').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.querySelectorAll('.tab-button').forEach((tab) => {
+          const active = tab === button;
+          tab.setAttribute('aria-selected', String(active));
+          tab.classList.toggle('border-blue-600', active);
+          tab.classList.toggle('text-blue-700', active);
+          tab.classList.toggle('font-medium', active);
+          tab.classList.toggle('border-transparent', !active);
+          tab.classList.toggle('text-gray-600', !active);
+        });
+        document.querySelectorAll('.tab-panel').forEach((panel) => panel.classList.toggle('hidden', panel.id !== button.dataset.tab));
+      });
+    });
+  </script>
 </body>
 </html>
