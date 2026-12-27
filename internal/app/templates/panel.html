@@ -104,7 +104,7 @@
   </div>
 
   <div class="overflow-x-auto bg-white rounded shadow-sm">
-    <table class="w-full text-left">
+    <table class="w-full min-w-[680px] text-left">
       <thead class="bg-gray-100 text-sm">
         <tr><th class="p-2">Clase</th><th class="p-2">Plan</th><th class="p-2">Horario</th><th class="p-2">Mensaje</th><th class="p-2">Estado</th></tr>
       </thead>
@@ -125,18 +125,18 @@
 </head>
 <body class="bg-gray-50 p-4 sm:p-6 max-w-6xl mx-auto">
   <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
-    <h1 class="text-2xl font-bold">Consultas de apertura de secciones</h1>
-    <a href="/exportar" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">Exportar a Excel</a>
+    <h1 class="text-xl sm:text-2xl font-bold">Consultas de apertura de secciones</h1>
+    <a href="/exportar" class="w-full sm:w-auto text-center bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">Exportar a Excel</a>
   </header>
 
-  <nav class="flex gap-2 border-b border-gray-200 mb-4" role="tablist" aria-label="Secciones del panel">
-    <button type="button" role="tab" aria-selected="true" aria-controls="tab-consultas" data-tab="tab-consultas" class="tab-button px-4 py-2 border-b-2 border-blue-600 text-blue-700 font-medium">Consultas</button>
-    <button type="button" role="tab" aria-selected="false" aria-controls="tab-resumen" data-tab="tab-resumen" class="tab-button px-4 py-2 border-b-2 border-transparent text-gray-600 hover:text-gray-900">Resumen</button>
-    <button type="button" role="tab" aria-selected="false" aria-controls="tab-configuracion" data-tab="tab-configuracion" class="tab-button px-4 py-2 border-b-2 border-transparent text-gray-600 hover:text-gray-900">Configuración</button>
+  <nav class="flex gap-1 overflow-x-auto border-b border-gray-200 mb-4" role="tablist" aria-label="Secciones del panel">
+    <button type="button" role="tab" aria-selected="true" aria-controls="tab-consultas" data-tab="tab-consultas" class="tab-button shrink-0 px-3 sm:px-4 py-2 border-b-2 border-blue-600 text-blue-700 font-medium">Consultas</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-resumen" data-tab="tab-resumen" class="tab-button shrink-0 px-3 sm:px-4 py-2 border-b-2 border-transparent text-gray-600 hover:text-gray-900">Resumen</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-configuracion" data-tab="tab-configuracion" class="tab-button shrink-0 px-3 sm:px-4 py-2 border-b-2 border-transparent text-gray-600 hover:text-gray-900">Configuración</button>
   </nav>
 
   <section id="tab-consultas" role="tabpanel" class="tab-panel">
-    <p class="mb-3 text-sm text-gray-600">Filtra las consultas por fecha, revisa los resultados y exporta el Excel con el botón de arriba.</p>
+    <p class="mb-3 text-sm text-gray-600">Filtra las consultas por fecha, revisa los resultados y exporta el Excel con el botón de arriba. En móvil, desliza la tabla horizontalmente para ver todas sus columnas.</p>
     {{template "vista" .Vista}}
   </section>
 

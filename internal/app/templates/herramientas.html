@@ -1,16 +1,41 @@
 {{define "herramientas"}}
-<div id="herramientas" class="mb-4 p-3 rounded border bg-white flex flex-wrap items-end gap-4">
-  <div>
+<div id="herramientas" class="mb-4 rounded border bg-white p-3 sm:p-4">
+  <div class="flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-end">
+  <div class="min-w-0 sm:mr-auto">
     <div class="text-sm font-semibold">Plantilla de Excel</div>
     <div class="text-xs text-gray-600">
       {{if .Existe}}Cargada · última actualización {{.Fecha}}{{else}}Todavía no hay plantilla: subí tu Excel de matrícula.{{end}}
     </div>
   </div>
-  <form class="flex items-end gap-2" hx-post="/plantilla" hx-encoding="multipart/form-data" hx-target="#herramientas" hx-swap="outerHTML">
-    <input type="file" name="archivo" accept=".xlsx" class="text-sm">
-    <button class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">Subir plantilla</button>
+  <form class="flex min-w-0 flex-col items-stretch gap-2 sm:flex-row sm:items-end" hx-post="/plantilla" hx-encoding="multipart/form-data" hx-target="#herramientas" hx-swap="outerHTML">
+    <input type="file" name="archivo" accept=".xlsx" class="min-w-0 max-w-full text-sm">
+    <button class="rounded bg-blue-600 px-3 py-2 text-white hover:bg-blue-700">Subir plantilla</button>
   </form>
-  <a href="/respaldo" class="border bg-white px-3 py-1 rounded hover:bg-gray-100 text-sm">Descargar respaldo (.db)</a>
-  {{if .Mensaje}}<div class="w-full text-sm {{if .Error}}text-red-700{{else}}text-green-700{{end}}">{{.Mensaje}}</div>{{end}}
+  <a href="/respaldo" class="rounded border bg-white px-3 py-2 text-center text-sm hover:bg-gray-100">Descargar respaldo (.db)</a>
+  </div>
+  {{if .Mensaje}}<div class="mt-3 text-sm {{if .Error}}text-red-700{{else}}text-green-700{{end}}">{{.Mensaje}}</div>{{end}}
+
+  <aside class="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-gray-800 sm:p-4" aria-labelledby="ayuda-archivos">
+    <h3 id="ayuda-archivos" class="mb-2 font-semibold">Guía de plantilla, exportación y respaldo</h3>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <div>
+        <h4 class="font-medium">Plantilla de Excel</h4>
+        <p>Se necesita para exportar consultas. Sube tu Excel habitual en formato <strong>.xlsx</strong>, de hasta <strong>15 MB</strong>, con las hojas <strong>Consultas IS</strong> (plan viejo) y <strong>Consultas ISC</strong> (plan nuevo). Solo hace falta subirla una vez, o cuando cambie el formato.</p>
+        <p class="mt-1">Si el archivo no cumple los requisitos, el panel lo rechaza y conserva lo que ya había. Si lo acepta, reemplaza la plantilla actual y guarda una copia de la anterior.</p>
+      </div>
+      <div>
+        <h4 class="font-medium">Exportar a Excel</h4>
+        <p>El panel crea un archivo nuevo usando la plantilla. La plantilla original queda intacta, así que puedes exportar de nuevo sin añadir filas duplicadas a esa plantilla.</p>
+      </div>
+      <div>
+        <h4 class="font-medium">Descargar respaldo (.db)</h4>
+        <p>Guarda una copia de las consultas, estados, planes y fechas. No se abre como una hoja de Excel. Es recomendable descargarlo al terminar cada periodo y guardarlo en un lugar seguro, como el Drive del comité.</p>
+      </div>
+      <div>
+        <h4 class="font-medium">Cuidado con los archivos</h4>
+        <p>Quien tenga el usuario y la clave del panel puede subir plantillas y descargar respaldos. El respaldo contiene mensajes de estudiantes: compártanlo solo dentro del comité. Si subieron una plantilla equivocada, avisen antes de subir otra para poder recuperar la anterior.</p>
+      </div>
+    </div>
+  </aside>
 </div>
 {{end}}
