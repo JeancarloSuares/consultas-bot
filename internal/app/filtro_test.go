@@ -7,14 +7,14 @@ import (
 
 func cargar(t *testing.T) {
 	t.Helper()
-	if err := CargarCatalogo("config/catalogo.json"); err != nil {
+	if err := CargarCatalogo("../../config/catalogo.json"); err != nil {
 		t.Fatalf("no se pudo cargar el catálogo de prueba: %v", err)
 	}
 }
 
 func TestPareceConsulta(t *testing.T) {
 	cargar(t)
-	extras, err := CargarPalabras("config/palabras.txt")
+	extras, err := CargarPalabras("../../config/palabras.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestPareceConsulta(t *testing.T) {
 
 func TestPromptSistemaIncluyePistasDePalabras(t *testing.T) {
 	cargar(t)
-	if _, err := CargarPalabras("config/palabras.txt"); err != nil {
+	if _, err := CargarPalabras("../../config/palabras.txt"); err != nil {
 		t.Fatal(err)
 	}
 

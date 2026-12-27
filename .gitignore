@@ -8,6 +8,9 @@ data/*.db-*
 data/export/
 data/plantilla.xlsx
 
-# Binarios
-consultas-bot
-consultas-bot.exe
+# Binarios (solo los de la raíz: sin la barra también se ignoraría cmd/consultas-bot/)
+/consultas-bot
+/consultas-bot.exe
+
+# Caché de Go local
+.gocache/
