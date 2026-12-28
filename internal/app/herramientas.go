@@ -26,12 +26,13 @@ type datosHerramientas struct {
 	Fecha   string // última vez que se subió la plantilla
 	Mensaje string
 	Error   bool
+	Pestana string
 
 	SheetsURL string // enlace a la hoja en línea; vacío si no está configurada
 }
 
 func estadoHerramientas(mensaje string, esError bool) datosHerramientas {
-	d := datosHerramientas{Mensaje: mensaje, Error: esError, SheetsURL: urlSheets()}
+	d := datosHerramientas{Mensaje: mensaje, Error: esError, SheetsURL: urlSheets(), Pestana: "excel"}
 	if info, err := os.Stat(rutaPlantilla()); err == nil {
 		d.Existe = true
 		d.Fecha = info.ModTime().In(zonaHN).Format("2006-01-02 15:04")

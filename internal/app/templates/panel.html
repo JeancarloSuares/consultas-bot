@@ -123,13 +123,13 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/htmx.org@2.0.4"></script>
 </head>
-<body class="bg-gray-50 p-4 sm:p-6 max-w-6xl mx-auto">
+<body class="bg-gray-50 p-4 sm:p-6 max-w-6xl mx-auto" data-tab-group>
   <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
     <h1 class="text-xl sm:text-2xl font-bold">Consultas de apertura de secciones</h1>
     <a href="/exportar" class="w-full sm:w-auto text-center bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">Exportar a Excel</a>
   </header>
 
-  <nav class="flex gap-1 overflow-x-auto border-b border-gray-200 mb-4" role="tablist" aria-label="Secciones del panel">
+  <nav class="flex snap-x snap-mandatory gap-1 overflow-x-auto border-b border-gray-200 mb-4 touch-pan-x" role="tablist" aria-label="Secciones del panel">
     <button type="button" role="tab" aria-selected="true" aria-controls="tab-consultas" data-tab="tab-consultas" class="tab-button shrink-0 px-3 sm:px-4 py-2 border-b-2 border-blue-600 text-blue-700 font-medium">Consultas</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="tab-resumen" data-tab="tab-resumen" class="tab-button shrink-0 px-3 sm:px-4 py-2 border-b-2 border-transparent text-gray-600 hover:text-gray-900">Resumen</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="tab-configuracion" data-tab="tab-configuracion" class="tab-button shrink-0 px-3 sm:px-4 py-2 border-b-2 border-transparent text-gray-600 hover:text-gray-900">Configuración</button>
@@ -154,20 +154,46 @@
   </section>
 
   <script>
-    document.querySelectorAll('.tab-button').forEach((button) => {
-      button.addEventListener('click', () => {
-        document.querySelectorAll('.tab-button').forEach((tab) => {
-          const active = tab === button;
-          tab.setAttribute('aria-selected', String(active));
-          tab.classList.toggle('border-blue-600', active);
-          tab.classList.toggle('text-blue-700', active);
-          tab.classList.toggle('font-medium', active);
-          tab.classList.toggle('border-transparent', !active);
-          tab.classList.toggle('text-gray-600', !active);
-        });
-        document.querySelectorAll('.tab-panel').forEach((panel) => panel.classList.toggle('hidden', panel.id !== button.dataset.tab));
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest('.tab-button');
+      if (!button) return;
+      const group = button.closest('[data-tab-group]');
+      group.querySelectorAll('.tab-button').forEach((tab) => {
+        if (tab.closest('[data-tab-group]') !== group) return;
+        const active = tab === button;
+        tab.setAttribute('aria-selected', String(active));
+        tab.classList.toggle('border-blue-600', active);
+        tab.classList.toggle('text-blue-700', active);
+        tab.classList.toggle('font-medium', active);
+        tab.classList.toggle('border-transparent', !active);
+        tab.classList.toggle('text-gray-600', !active);
       });
+      group.querySelectorAll('.tab-panel').forEach((panel) => {
+        if (panel.closest('[data-tab-group]') === group) panel.classList.toggle('hidden', panel.id !== button.dataset.tab);
+      });
+      button.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'smooth'});
     });
+    const inicioToque = new WeakMap();
+    document.addEventListener('touchstart', (event) => {
+      const panel = event.target.closest('.tab-panel');
+      if (panel) inicioToque.set(panel, {x: event.changedTouches[0].clientX, y: event.changedTouches[0].clientY});
+    }, {passive: true});
+    document.addEventListener('touchend', (event) => {
+      const panel = event.target.closest('.tab-panel');
+      const inicio = panel && inicioToque.get(panel);
+      if (!inicio) return;
+      const dx = event.changedTouches[0].clientX - inicio.x;
+      const dy = event.changedTouches[0].clientY - inicio.y;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+      const desplazable = event.target.closest('.overflow-x-auto');
+      if (desplazable && desplazable.scrollWidth > desplazable.clientWidth) return;
+      const group = panel.parentElement.closest('[data-tab-group]');
+      if (!group) return;
+      const tabs = [...group.querySelectorAll('.tab-button')].filter((tab) => tab.closest('[data-tab-group]') === group);
+      const activa = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+      const siguiente = tabs[activa + (dx < 0 ? 1 : -1)];
+      if (siguiente) siguiente.click();
+    }, {passive: true});
   </script>
 </body>
 </html>
