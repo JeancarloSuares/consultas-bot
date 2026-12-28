@@ -26,10 +26,12 @@ type datosHerramientas struct {
 	Fecha   string // última vez que se subió la plantilla
 	Mensaje string
 	Error   bool
+
+	SheetsURL string // enlace a la hoja en línea; vacío si no está configurada
 }
 
 func estadoHerramientas(mensaje string, esError bool) datosHerramientas {
-	d := datosHerramientas{Mensaje: mensaje, Error: esError}
+	d := datosHerramientas{Mensaje: mensaje, Error: esError, SheetsURL: urlSheets()}
 	if info, err := os.Stat(rutaPlantilla()); err == nil {
 		d.Existe = true
 		d.Fecha = info.ModTime().In(zonaHN).Format("2006-01-02 15:04")
@@ -126,4 +128,5 @@ func registrarHerramientas(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("POST /plantilla", subirPlantilla)
 	mux.HandleFunc("GET /respaldo", descargarRespaldo)
+	registrarSheets(mux)
 }

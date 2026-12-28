@@ -1,6 +1,8 @@
 # No guardar secretos ni datos generados en el repositorio.
-# Secretos
+# Secretos (incluye las claves JSON de Google)
 .env
+*service-account*.json
+*credentials*.json
 
 # Datos de estudiantes (mensajes de Telegram y el Excel de trabajo)
 data/*.db

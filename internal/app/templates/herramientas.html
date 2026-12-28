@@ -12,6 +12,10 @@
     <button class="rounded bg-blue-600 px-3 py-2 text-white hover:bg-blue-700">Subir plantilla</button>
   </form>
   <a href="/respaldo" class="rounded border bg-white px-3 py-2 text-center text-sm hover:bg-gray-100">Descargar respaldo (.db)</a>
+  {{if .SheetsURL}}
+  <button type="button" hx-post="/sheets/sincronizar" hx-target="#herramientas" hx-swap="outerHTML" hx-disabled-elt="this" hx-on::before-request="this.textContent='Sincronizando…'" class="rounded bg-emerald-600 px-3 py-2 text-white hover:bg-emerald-700 disabled:opacity-60">Sincronizar con Google Sheets</button>
+  <a href="{{.SheetsURL}}" target="_blank" rel="noopener" class="rounded border bg-white px-3 py-2 text-center text-sm hover:bg-gray-100">Abrir en Google Sheets</a>
+  {{end}}
   </div>
   {{if .Mensaje}}<div class="mt-3 text-sm {{if .Error}}text-red-700{{else}}text-green-700{{end}}">{{.Mensaje}}</div>{{end}}
 
@@ -31,6 +35,12 @@
         <h4 class="font-medium">Descargar respaldo (.db)</h4>
         <p>Guarda una copia de las consultas, estados, planes y fechas. No se abre como una hoja de Excel. Es recomendable descargarlo al terminar cada periodo y guardarlo en un lugar seguro, como el Drive del comité.</p>
       </div>
+      {{if .SheetsURL}}
+      <div>
+        <h4 class="font-medium">Sincronizar con Google Sheets</h4>
+        <p>Escribe en la hoja en línea la consulta, la respuesta y el color de cada clase (azul, verde o rojo). Si la consulta ya está en la hoja, la actualiza; si es nueva, agrega una fila. No borra lo que escribieron a mano, salvo las respuestas que puso el propio panel. Marquen los estados en el panel y sincronicen cuando quieran ver los cambios. <strong>Abrir en Google Sheets</strong> lleva a la hoja.</p>
+      </div>
+      {{end}}
       <div>
         <h4 class="font-medium">Cuidado con los archivos</h4>
         <p>Quien tenga el usuario y la clave del panel puede subir plantillas y descargar respaldos. El respaldo contiene mensajes de estudiantes: compártanlo solo dentro del comité. Si subieron una plantilla equivocada, avisen antes de subir otra para poder recuperar la anterior.</p>

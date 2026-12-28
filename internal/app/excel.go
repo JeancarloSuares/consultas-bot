@@ -173,6 +173,16 @@ func detectarTabla(f *excelize.File, hoja string) (*tabla, [][]string, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("no pude leer la hoja %q: %w", hoja, err)
 	}
+	t, err := tablaDesdeFilas(hoja, filas)
+	if err != nil {
+		return nil, nil, err
+	}
+	return t, filas, nil
+}
+
+// tablaDesdeFilas ubica el encabezado y las columnas en las filas de una hoja
+// (sirve igual para un Excel que para un Google Sheet).
+func tablaDesdeFilas(hoja string, filas [][]string) (*tabla, error) {
 	t := &tabla{hoja: hoja}
 	for i, fila := range filas {
 		if len(fila) == 0 || norm(fila[0]) != "codigo" {
@@ -196,7 +206,7 @@ func detectarTabla(f *excelize.File, hoja string) (*tabla, [][]string, error) {
 		break
 	}
 	if t.filaEnc == 0 || t.cClase == 0 || t.cConsulta == 0 || t.cRespuesta == 0 {
-		return nil, nil, fmt.Errorf("hoja %q: no encontré el encabezado (Código, Clase, Consulta, Respuesta)", hoja)
+		return nil, fmt.Errorf("hoja %q: no encontré el encabezado (Código, Clase, Consulta, Respuesta)", hoja)
 	}
 	t.ultimaDatos = len(filas)
 	for i := t.filaEnc; i < len(filas); i++ {
@@ -206,7 +216,7 @@ func detectarTabla(f *excelize.File, hoja string) (*tabla, [][]string, error) {
 			break
 		}
 	}
-	return t, filas, nil
+	return t, nil
 }
 
 // buscarFilas ubica las filas de una clase por su nombre. Los códigos del plan
