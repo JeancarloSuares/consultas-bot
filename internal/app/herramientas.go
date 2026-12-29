@@ -57,7 +57,7 @@ func validarPlantilla(ruta string) error {
 }
 
 func subirPlantilla(w http.ResponseWriter, r *http.Request) {
-	aviso := func(msg string) { render(w, "herramientas", estadoHerramientas("⚠ "+msg, true)) }
+	aviso := func(msg string) { render(w, "herramientas", estadoHerramientas(msg, true)) }
 
 	r.Body = http.MaxBytesReader(w, r.Body, maxPlantilla)
 	if err := r.ParseMultipartForm(maxPlantilla); err != nil {
@@ -106,7 +106,7 @@ func subirPlantilla(w http.ResponseWriter, r *http.Request) {
 		falla(w, err)
 		return
 	}
-	render(w, "herramientas", estadoHerramientas("✅ Plantilla actualizada. La próxima exportación ya la usa.", false))
+	render(w, "herramientas", estadoHerramientas("Plantilla actualizada. La próxima exportación ya la usa.", false))
 }
 
 // descargarRespaldo manda una copia consistente de la base de datos.

@@ -34,7 +34,6 @@ type datosStats struct {
 	Clases    int
 	Estados   []Porcion // pendiente, verde y rojo
 	Donut     template.CSS
-	Horarios  []BarraH
 	DiasGraf  []Columna
 	Planes    []Porcion // solo cuando no hay un plan elegido
 	TotalPlan int
@@ -157,9 +156,6 @@ func armarStats(f Filtro) (datosStats, error) {
 	if s.Clases, err = clasesDistintas(f); err != nil {
 		return s, err
 	}
-	if s.Horarios, err = horariosPedidos(f, 8); err != nil {
-		return s, err
-	}
 	if s.DiasGraf, err = consultasPorDia(f); err != nil {
 		return s, err
 	}
@@ -257,9 +253,9 @@ func iniciarWeb() {
 		c := estadoCaptura()
 		switch {
 		case (ini != "" && !fechaValida(ini)) || (fin != "" && !fechaValida(fin)):
-			c.Mensaje = "⚠ Fecha inválida. No se guardó nada."
+			c.Mensaje = "Fecha inválida. No se guardó nada."
 		case ini != "" && fin != "" && fin < ini:
-			c.Mensaje = "⚠ La fecha final no puede ser anterior a la inicial. No se guardó nada."
+			c.Mensaje = "La fecha final no puede ser anterior a la inicial. No se guardó nada."
 		default:
 			if err := guardarVentana(ini, fin); err != nil {
 				falla(w, err)

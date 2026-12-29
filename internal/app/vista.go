@@ -88,13 +88,6 @@ type Porcion struct {
 	Total, Pct      int
 }
 
-// BarraH es una barra horizontal simple (horarios).
-type BarraH struct {
-	Etiqueta string
-	Total    int
-	Pct      int
-}
-
 // Columna es una columna de la gráfica de consultas por día; Alto va en píxeles.
 type Columna struct {
 	Etiqueta string
@@ -194,32 +187,6 @@ func clasesDistintas(f Filtro) (int, error) {
 	var n int
 	err := db.QueryRow(`SELECT COUNT(DISTINCT clase) FROM consultas WHERE 1=1`+where, args...).Scan(&n)
 	return n, err
-}
-
-func horariosPedidos(f Filtro, limite int) ([]BarraH, error) {
-	where, args := condiciones(f, false, true)
-	args = append(args, limite)
-	rows, err := db.Query(`SELECT `+horarioSQL+` AS h, COUNT(*) AS n FROM consultas WHERE 1=1`+where+
-		` GROUP BY h ORDER BY n DESC, h LIMIT ?`, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []BarraH
-	var totales []int
-	for rows.Next() {
-		var h string
-		var n int
-		if err := rows.Scan(&h, &n); err != nil {
-			return nil, err
-		}
-		out = append(out, BarraH{Etiqueta: horarioBonito(h), Total: n})
-		totales = append(totales, n)
-	}
-	for i, p := range porcentajes(totales) {
-		out[i].Pct = p
-	}
-	return out, rows.Err()
 }
 
 // consultasPorDia devuelve los últimos 14 días con consultas, del más viejo al más nuevo.

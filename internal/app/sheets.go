@@ -616,12 +616,12 @@ func SincronizarSheets() (resultadoSheets, error) {
 func sincronizarSheetsHTTP(w http.ResponseWriter, r *http.Request) {
 	res, err := SincronizarSheets()
 	if err != nil {
-		d := estadoHerramientas("⚠ "+err.Error(), true)
+		d := estadoHerramientas(err.Error(), true)
 		d.Pestana = "sheets"
 		render(w, "herramientas", d)
 		return
 	}
-	msg := fmt.Sprintf("✅ Google Sheets al día: %d filas actualizadas, %d nuevas, %d sin cambios.", res.Actualizadas, res.Nuevas, res.SinCambios)
+	msg := fmt.Sprintf("Google Sheets al día: %d filas actualizadas, %d nuevas, %d sin cambios.", res.Actualizadas, res.Nuevas, res.SinCambios)
 	d := estadoHerramientas(msg, false)
 	d.Pestana = "sheets"
 	render(w, "herramientas", d)

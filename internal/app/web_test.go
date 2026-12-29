@@ -21,7 +21,6 @@ func vistaDePrueba() datosVista {
 			F: Filtro{Plan: "nuevo"}, Total: 3, Clases: 1, TituloPlan: "Plan nuevo (ISC)", Rango: "21 dic 2026",
 			Barras:   []Barra{{Clase: "Redes de Datos I", Plan: "nuevo", Total: 3, Pct: 100, Horario: "tarde", HorarioTotal: 2}},
 			Estados:  armarPorciones(map[string]int{"pendiente": 1, "verde": 1, "rojo": 1}, []string{"pendiente", "verde", "rojo"}, map[string]string{"pendiente": "Pendientes", "verde": "Hay posibilidad", "rojo": "No es posible"}),
-			Horarios: []BarraH{{Etiqueta: "tarde", Total: 2, Pct: 100}},
 			DiasGraf: []Columna{{Etiqueta: "21/12", Total: 3, Alto: 120}},
 		},
 	}

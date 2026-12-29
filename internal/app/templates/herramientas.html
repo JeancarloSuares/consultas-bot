@@ -1,6 +1,6 @@
 {{define "herramientas"}}
-<div id="herramientas" class="rounded border bg-white p-3 sm:p-4" data-tab-group>
-  <nav class="-mx-1 mb-4 flex snap-x snap-mandatory gap-1 overflow-x-auto border-b border-gray-200 touch-pan-x" role="tablist" aria-label="Herramientas de configuración">
+<div id="herramientas" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5" data-tab-group>
+  <nav class="-mx-1 mb-5 flex snap-x snap-mandatory gap-1 overflow-x-auto border-b border-gray-200 touch-pan-x" role="tablist" aria-label="Herramientas de configuración">
     <button type="button" role="tab" aria-selected="{{if eq .Pestana "sheets"}}false{{else}}true{{end}}" aria-controls="tab-excel" data-tab="tab-excel" class="tab-button shrink-0 snap-start px-3 py-2 border-b-2 {{if eq .Pestana "sheets"}}border-transparent text-gray-600{{else}}border-blue-600 text-blue-700 font-medium{{end}}">Excel y respaldo</button>
     {{if .SheetsURL}}
     <button type="button" role="tab" aria-selected="{{if eq .Pestana "sheets"}}true{{else}}false{{end}}" aria-controls="tab-sheets" data-tab="tab-sheets" class="tab-button shrink-0 snap-start px-3 py-2 border-b-2 {{if eq .Pestana "sheets"}}border-blue-600 text-blue-700 font-medium{{else}}border-transparent text-gray-600{{end}}">Google Sheets</button>
@@ -8,47 +8,65 @@
   </nav>
 
   <section id="tab-excel" role="tabpanel" class="tab-panel {{if eq .Pestana "sheets"}}hidden{{end}}">
-    <div class="grid gap-4 sm:grid-cols-2 sm:items-start">
-      <div class="min-w-0">
-        <h3 class="font-semibold">Plantilla de Excel</h3>
-        <p class="mt-1 text-sm text-gray-600">{{if .Existe}}Plantilla cargada · actualizada {{.Fecha}}{{else}}Aún no hay una plantilla. Súbela para poder exportar.{{end}}</p>
-        <form class="mt-3 flex min-w-0 flex-col items-stretch gap-2 sm:flex-row sm:items-end" hx-post="/plantilla" hx-encoding="multipart/form-data" hx-target="#herramientas" hx-swap="outerHTML">
-          <input type="file" name="archivo" accept=".xlsx" class="min-w-0 max-w-full text-sm">
-          <button class="rounded bg-blue-600 px-3 py-2 text-white hover:bg-blue-700">Subir plantilla</button>
+    <div class="grid gap-4 md:grid-cols-2">
+      <div class="flex min-w-0 flex-col rounded-xl border border-gray-200 p-4">
+        <div class="flex items-start gap-3">
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-green-100 text-green-700">{{template "ic-doc"}}</span>
+          <div class="min-w-0">
+            <h3 class="font-semibold text-gray-900">Plantilla de Excel</h3>
+            <p class="mt-0.5 text-sm text-gray-600">{{if .Existe}}Plantilla cargada · actualizada {{.Fecha}}{{else}}Aún no hay una plantilla. Súbela para poder exportar.{{end}}</p>
+          </div>
+        </div>
+        <form class="mt-4 flex min-w-0 flex-1 flex-col justify-end gap-2" hx-post="/plantilla" hx-encoding="multipart/form-data" hx-target="#herramientas" hx-swap="outerHTML">
+          <input type="file" name="archivo" accept=".xlsx" class="block w-full min-w-0 rounded-lg border border-gray-300 bg-gray-50 text-sm text-gray-600 file:mr-3 file:border-0 file:bg-gray-200 file:px-3 file:py-2 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-300">
+          <button class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">{{template "ic-upload"}}Subir plantilla</button>
         </form>
       </div>
-      <div>
-        <h3 class="font-semibold">Copia de seguridad</h3>
-        <p class="mt-1 text-sm text-gray-600">Descarga las consultas y sus estados para guardarlos en un lugar seguro.</p>
-        <a href="/respaldo" class="mt-3 inline-block w-full rounded border bg-white px-3 py-2 text-center text-sm hover:bg-gray-100 sm:w-auto">Descargar respaldo (.db)</a>
+
+      <div class="flex min-w-0 flex-col rounded-xl border border-gray-200 p-4">
+        <div class="flex items-start gap-3">
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-700">{{template "ic-archive"}}</span>
+          <div class="min-w-0">
+            <h3 class="font-semibold text-gray-900">Copia de seguridad</h3>
+            <p class="mt-0.5 text-sm text-gray-600">Descarga las consultas y sus estados para guardarlos en un lugar seguro.</p>
+          </div>
+        </div>
+        <div class="mt-4 flex flex-1 flex-col justify-end">
+          <a href="/respaldo" class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">{{template "ic-download"}}Descargar respaldo (.db)</a>
+        </div>
       </div>
     </div>
 
-    {{if and .Mensaje (ne .Pestana "sheets")}}<div class="mt-3 text-sm {{if .Error}}text-red-700{{else}}text-green-700{{end}}">{{.Mensaje}}</div>{{end}}
+    {{if and .Mensaje (ne .Pestana "sheets")}}<div class="mt-4 flex items-start gap-2 rounded-lg px-3 py-2 text-sm {{if .Error}}bg-red-50 text-red-700{{else}}bg-green-50 text-green-700{{end}}">{{if .Error}}{{template "ic-alert"}}{{else}}{{template "ic-circle-check"}}{{end}}<span>{{.Mensaje}}</span></div>{{end}}
 
-    <details class="mt-4 rounded border border-gray-200 bg-gray-50 p-3 text-sm">
-      <summary class="cursor-pointer font-medium">Más información sobre Excel y respaldos</summary>
-      <div class="mt-3 grid gap-3 sm:grid-cols-2">
-        <p><strong>Plantilla:</strong> usa el archivo .xlsx de matrícula (máximo 15 MB), con las hojas “Consultas IS” y “Consultas ISC”. Súbelo una vez o cuando cambie el formato. Si no cumple los requisitos, se rechaza y la plantilla que ya tenías se conserva. Al aceptar una nueva, la anterior queda guardada como copia.</p>
-        <p><strong>Exportación:</strong> cada exportación crea un archivo nuevo y no modifica la plantilla original. Puedes volver a exportar sin acumular filas en la plantilla.</p>
-        <p><strong>Respaldo:</strong> el archivo .db contiene consultas, estados, planes y fechas; no se abre como Excel. Conviene guardarlo al cerrar cada periodo.</p>
-        <p><strong>Privacidad:</strong> el respaldo incluye mensajes de estudiantes. Compártanlo solo dentro del comité. Si subieron una plantilla equivocada, avisen antes de reemplazarla para recuperar la copia anterior.</p>
+    <details class="group mt-4 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm">
+      <summary class="flex cursor-pointer list-none items-center justify-between font-medium text-gray-800 [&::-webkit-details-marker]:hidden">Más información sobre Excel y respaldos<span class="text-gray-400 transition group-open:rotate-90">{{template "ic-right"}}</span></summary>
+      <div class="mt-3 grid gap-3 text-gray-600 sm:grid-cols-2">
+        <p><strong class="text-gray-800">Plantilla:</strong> usa el archivo .xlsx de matrícula (máximo 15 MB), con las hojas “Consultas IS” y “Consultas ISC”. Súbelo una vez o cuando cambie el formato. Si no cumple los requisitos, se rechaza y la plantilla que ya tenías se conserva. Al aceptar una nueva, la anterior queda guardada como copia.</p>
+        <p><strong class="text-gray-800">Exportación:</strong> cada exportación crea un archivo nuevo y no modifica la plantilla original. Puedes volver a exportar sin acumular filas en la plantilla.</p>
+        <p><strong class="text-gray-800">Respaldo:</strong> el archivo .db contiene consultas, estados, planes y fechas; no se abre como Excel. Conviene guardarlo al cerrar cada periodo.</p>
+        <p><strong class="text-gray-800">Privacidad:</strong> el respaldo incluye mensajes de estudiantes. Compártanlo solo dentro del comité. Si subieron una plantilla equivocada, avisen antes de reemplazarla para recuperar la copia anterior.</p>
       </div>
     </details>
   </section>
 
   {{if .SheetsURL}}
   <section id="tab-sheets" role="tabpanel" class="tab-panel {{if ne .Pestana "sheets"}}hidden{{end}}">
-    <h3 class="font-semibold">Google Sheets</h3>
-    <p class="mt-1 max-w-2xl text-sm text-gray-600">Envía a la hoja en línea las consultas y los estados que llevas en el panel. Puedes abrirla para revisar el resultado.</p>
-    <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-      <button type="button" hx-post="/sheets/sincronizar" hx-target="#herramientas" hx-swap="outerHTML" hx-disabled-elt="this" hx-on::before-request="this.textContent='Sincronizando…'" class="rounded bg-emerald-600 px-3 py-2 text-white hover:bg-emerald-700 disabled:opacity-60">Sincronizar ahora</button>
-      <a href="{{.SheetsURL}}" target="_blank" rel="noopener" class="rounded border bg-white px-3 py-2 text-center text-sm hover:bg-gray-100">Abrir Google Sheets</a>
+    <div class="flex items-start gap-3">
+      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-700">{{template "ic-sync"}}</span>
+      <div class="min-w-0">
+        <h3 class="font-semibold text-gray-900">Google Sheets</h3>
+        <p class="mt-0.5 max-w-2xl text-sm text-gray-600">Envía a la hoja en línea las consultas y los estados que llevas en el panel. Puedes abrirla para revisar el resultado.</p>
+      </div>
     </div>
-    {{if and .Mensaje (eq .Pestana "sheets")}}<div class="mt-3 text-sm {{if .Error}}text-red-700{{else}}text-green-700{{end}}">{{.Mensaje}}</div>{{end}}
-    <details class="mt-4 rounded border border-gray-200 bg-gray-50 p-3 text-sm">
-      <summary class="cursor-pointer font-medium">¿Qué pasa al sincronizar?</summary>
-      <p class="mt-2">Las consultas que ya están en la hoja se actualizan y las nuevas se agregan. También se reflejan sus estados con colores. El panel conserva las respuestas escritas a mano; sincroniza cuando quieras pasar los cambios a la hoja.</p>
+    <div class="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      <button type="button" hx-post="/sheets/sincronizar" hx-target="#herramientas" hx-swap="outerHTML" hx-disabled-elt="this" hx-on::before-request="this.textContent='Sincronizando…'" class="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-60">{{template "ic-sync"}}Sincronizar ahora</button>
+      <a href="{{.SheetsURL}}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">{{template "ic-external"}}Abrir Google Sheets</a>
+    </div>
+    {{if and .Mensaje (eq .Pestana "sheets")}}<div class="mt-4 flex items-start gap-2 rounded-lg px-3 py-2 text-sm {{if .Error}}bg-red-50 text-red-700{{else}}bg-green-50 text-green-700{{end}}">{{if .Error}}{{template "ic-alert"}}{{else}}{{template "ic-circle-check"}}{{end}}<span>{{.Mensaje}}</span></div>{{end}}
+    <details class="group mt-4 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm">
+      <summary class="flex cursor-pointer list-none items-center justify-between font-medium text-gray-800 [&::-webkit-details-marker]:hidden">¿Qué pasa al sincronizar?<span class="text-gray-400 transition group-open:rotate-90">{{template "ic-right"}}</span></summary>
+      <p class="mt-2 text-gray-600">Las consultas que ya están en la hoja se actualizan y las nuevas se agregan. También se reflejan sus estados con colores. El panel conserva las respuestas escritas a mano; sincroniza cuando quieras pasar los cambios a la hoja.</p>
     </details>
   </section>
   {{end}}

@@ -13,14 +13,14 @@ import (
 
 func TestHerramientasRenderiza(t *testing.T) {
 	var sb strings.Builder
-	d := datosHerramientas{Existe: true, Fecha: "2026-12-26 15:30", Mensaje: "✅ listo"}
+	d := datosHerramientas{Existe: true, Fecha: "2026-12-26 15:30", Mensaje: "listo"}
 	if err := tpl.ExecuteTemplate(&sb, "herramientas", d); err != nil {
 		t.Fatal(err)
 	}
 	html := sb.String()
 	for _, trozo := range []string{
 		`id="herramientas"`, `hx-post="/plantilla"`, `hx-encoding="multipart/form-data"`,
-		`href="/respaldo"`, "actualizada 2026-12-26 15:30", "✅ listo", "text-green-700",
+		`href="/respaldo"`, "actualizada 2026-12-26 15:30", "listo", "text-green-700",
 	} {
 		if !strings.Contains(html, trozo) {
 			t.Errorf("falta %q en el HTML", trozo)
@@ -28,7 +28,7 @@ func TestHerramientasRenderiza(t *testing.T) {
 	}
 
 	sb.Reset()
-	if err := tpl.ExecuteTemplate(&sb, "herramientas", datosHerramientas{Mensaje: "⚠ mal", Error: true}); err != nil {
+	if err := tpl.ExecuteTemplate(&sb, "herramientas", datosHerramientas{Mensaje: "mal", Error: true}); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(sb.String(), "Aún no hay una plantilla") || !strings.Contains(sb.String(), "text-red-700") {
