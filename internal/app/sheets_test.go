@@ -377,7 +377,7 @@ func TestSheetsBotonEnElPanel(t *testing.T) {
 	if err := tpl.ExecuteTemplate(&sb, "herramientas", estadoHerramientas("", false)); err != nil {
 		t.Fatal(err)
 	}
-	for _, trozo := range []string{`hx-post="/sheets/sincronizar"`, "https://docs.google.com/spreadsheets/d/abc123/edit", "Abrir en Google Sheets"} {
+	for _, trozo := range []string{`hx-post="/sheets/sincronizar"`, "https://docs.google.com/spreadsheets/d/abc123/edit", "Abrir Google Sheets"} {
 		if !strings.Contains(sb.String(), trozo) {
 			t.Errorf("falta %q", trozo)
 		}

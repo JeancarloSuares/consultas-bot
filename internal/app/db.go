@@ -182,24 +182,6 @@ func leerFila(s escaner) (Fila, error) {
 	return f, err
 }
 
-func filas(f Filtro) ([]Fila, error) {
-	where, args := condiciones(f, true, true)
-	rows, err := db.Query(`SELECT `+columnasFila+` FROM consultas WHERE 1=1`+where+` ORDER BY id DESC LIMIT 300`, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []Fila
-	for rows.Next() {
-		fila, err := leerFila(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, fila)
-	}
-	return out, rows.Err()
-}
-
 func filaPorID(id string) (Fila, error) {
 	return leerFila(db.QueryRow(`SELECT `+columnasFila+` FROM consultas WHERE id = ?`, id))
 }

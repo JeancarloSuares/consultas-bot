@@ -1,28 +1,79 @@
-{{define "fila"}}
-<tr class="border-b align-top {{if eq .Estado "verde"}}bg-green-100{{else if eq .Estado "rojo"}}bg-red-100{{else}}bg-blue-100{{end}}">
-  <td class="p-2 font-medium">{{.Clase}}</td>
-  <td class="p-2 whitespace-nowrap">
-    {{if eq .Plan "por_confirmar"}}
-      <span class="text-xs text-gray-600">¿Qué plan?</span>
-      <button class="text-xs border bg-white px-1 rounded" hx-post="/plan/{{.ID}}/nuevo" hx-target="closest tr" hx-swap="outerHTML">nuevo</button>
-      <button class="text-xs border bg-white px-1 rounded" hx-post="/plan/{{.ID}}/viejo" hx-target="closest tr" hx-swap="outerHTML">viejo</button>
-    {{else}}{{.Plan}}{{end}}
-  </td>
-  <td class="p-2 whitespace-nowrap">{{.Horario}}</td>
-  <td class="p-2 text-sm text-gray-700">
-    <div class="text-xs text-gray-500">{{.Usuario}}{{if .Fecha}} · {{.Fecha}}{{end}}</div>
-    {{.Texto}}
-  </td>
-  <td class="p-2 whitespace-nowrap">
-    <button title="Pendiente" hx-post="/estado/{{.ID}}/pendiente" hx-target="closest tr" hx-swap="outerHTML">🟦</button>
-    <button title="Hay posibilidad" hx-post="/estado/{{.ID}}/verde" hx-target="closest tr" hx-swap="outerHTML">🟩</button>
-    <button title="No es posible" hx-post="/estado/{{.ID}}/rojo" hx-target="closest tr" hx-swap="outerHTML">🟥</button>
-    <button title="Borrar" class="ml-2 opacity-60" hx-post="/borrar/{{.ID}}" hx-target="closest tr" hx-swap="outerHTML" hx-confirm="¿Borrar esta consulta?">🗑</button>
-  </td>
-</tr>
+{{/* ---------- piezas pequeñas reutilizables ---------- */}}
+
+{{define "optCls"}}block cursor-pointer select-none whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 transition hover:text-gray-900 peer-checked:bg-white peer-checked:text-blue-700 peer-checked:shadow-sm peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-blue-500{{end}}
+
+{{define "selPlan"}}
+<fieldset class="min-w-0">
+  <legend class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Plan de estudios</legend>
+  <div class="flex flex-wrap gap-1 rounded-xl bg-gray-100 p-1">
+    <label><input type="radio" name="plan" value="" class="peer sr-only" {{if eq .Plan ""}}checked{{end}}><span class="{{template "optCls"}}">Todos</span></label>
+    <label><input type="radio" name="plan" value="nuevo" class="peer sr-only" {{if eq .Plan "nuevo"}}checked{{end}}><span class="{{template "optCls"}}">Nuevo (ISC)</span></label>
+    <label><input type="radio" name="plan" value="viejo" class="peer sr-only" {{if eq .Plan "viejo"}}checked{{end}}><span class="{{template "optCls"}}">Viejo (IS)</span></label>
+    <label><input type="radio" name="plan" value="por_confirmar" class="peer sr-only" {{if eq .Plan "por_confirmar"}}checked{{end}}><span class="{{template "optCls"}}">Por confirmar</span></label>
+  </div>
+</fieldset>
 {{end}}
 
-{{define "tabla"}}{{range .}}{{template "fila" .}}{{else}}<tr><td colspan="5" class="p-4 text-gray-500">No hay consultas con ese filtro.</td></tr>{{end}}{{end}}
+{{define "selEstado"}}
+<fieldset class="min-w-0">
+  <legend class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Estado</legend>
+  <div class="flex flex-wrap gap-1 rounded-xl bg-gray-100 p-1">
+    <label><input type="radio" name="estado" value="" class="peer sr-only" {{if eq .Estado ""}}checked{{end}}><span class="{{template "optCls"}}">Todos</span></label>
+    <label><input type="radio" name="estado" value="pendiente" class="peer sr-only" {{if eq .Estado "pendiente"}}checked{{end}}><span class="{{template "optCls"}}">🟦 Pendiente</span></label>
+    <label><input type="radio" name="estado" value="verde" class="peer sr-only" {{if eq .Estado "verde"}}checked{{end}}><span class="{{template "optCls"}}">🟩 Posible</span></label>
+    <label><input type="radio" name="estado" value="rojo" class="peer sr-only" {{if eq .Estado "rojo"}}checked{{end}}><span class="{{template "optCls"}}">🟥 No posible</span></label>
+  </div>
+</fieldset>
+{{end}}
+
+{{define "fechas"}}
+<div class="flex flex-wrap items-end gap-3">
+  <label class="text-xs font-semibold uppercase tracking-wide text-gray-500">Desde
+    <input type="date" name="desde" value="{{.Desde}}" class="mt-1 block rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-normal normal-case tracking-normal text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
+  </label>
+  <label class="text-xs font-semibold uppercase tracking-wide text-gray-500">Hasta
+    <input type="date" name="hasta" value="{{.Hasta}}" class="mt-1 block rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-normal normal-case tracking-normal text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
+  </label>
+</div>
+{{end}}
+
+{{/* ---------- una consulta ---------- */}}
+
+{{define "fila"}}
+<article class="grid border-t border-t-gray-100 first:border-t-0 gap-x-4 gap-y-2 border-l-4 px-4 py-3 md:grid-cols-[minmax(0,1.4fr)_9rem_6.5rem_minmax(0,2.2fr)_10rem] md:items-start {{if eq .Estado "verde"}}border-l-green-500 bg-green-50{{else if eq .Estado "rojo"}}border-l-red-500 bg-red-50{{else}}border-l-blue-500 bg-blue-50{{end}}">
+  <div class="min-w-0 font-semibold text-gray-900 [overflow-wrap:anywhere]">{{.Clase}}</div>
+
+  <div class="flex flex-wrap items-center gap-2 md:contents">
+    <div class="min-w-0">
+      {{if eq .Plan "por_confirmar"}}
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-xs font-medium text-amber-700">¿Qué plan?</span>
+        <button type="button" class="rounded-md border border-gray-300 bg-white px-2 py-0.5 text-xs font-medium hover:bg-gray-50" hx-post="/plan/{{.ID}}/nuevo" hx-target="closest article" hx-swap="outerHTML">Nuevo</button>
+        <button type="button" class="rounded-md border border-gray-300 bg-white px-2 py-0.5 text-xs font-medium hover:bg-gray-50" hx-post="/plan/{{.ID}}/viejo" hx-target="closest article" hx-swap="outerHTML">Viejo</button>
+      </div>
+      {{else if eq .Plan "nuevo"}}<span class="inline-block rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-medium text-indigo-800">Plan nuevo</span>
+      {{else}}<span class="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">Plan viejo</span>{{end}}
+    </div>
+    <div><span class="inline-block whitespace-nowrap rounded-full bg-white/70 px-2.5 py-0.5 text-xs font-medium text-gray-700 ring-1 ring-gray-200">🕒 {{.Horario}}</span></div>
+  </div>
+
+  <div class="min-w-0 text-sm text-gray-700">
+    <div class="text-xs text-gray-500">{{.Usuario}}{{if .Fecha}} · {{.Fecha}}{{end}}</div>
+    <p class="[overflow-wrap:anywhere]">{{.Texto}}</p>
+  </div>
+
+  <div class="flex items-center gap-1.5 md:justify-end">
+    <button type="button" title="Pendiente" aria-label="Marcar como pendiente" class="h-8 w-8 rounded-lg border border-gray-200 bg-white text-sm hover:bg-gray-50 {{if eq .Estado "pendiente"}}ring-2 ring-blue-500{{end}}" hx-post="/estado/{{.ID}}/pendiente" hx-target="closest article" hx-swap="outerHTML">🟦</button>
+    <button type="button" title="Hay posibilidad" aria-label="Marcar como hay posibilidad" class="h-8 w-8 rounded-lg border border-gray-200 bg-white text-sm hover:bg-gray-50 {{if eq .Estado "verde"}}ring-2 ring-green-500{{end}}" hx-post="/estado/{{.ID}}/verde" hx-target="closest article" hx-swap="outerHTML">🟩</button>
+    <button type="button" title="No es posible" aria-label="Marcar como no es posible" class="h-8 w-8 rounded-lg border border-gray-200 bg-white text-sm hover:bg-gray-50 {{if eq .Estado "rojo"}}ring-2 ring-red-500{{end}}" hx-post="/estado/{{.ID}}/rojo" hx-target="closest article" hx-swap="outerHTML">🟥</button>
+    <button type="button" title="Borrar" aria-label="Borrar consulta" class="ml-1 h-8 w-8 rounded-lg text-sm text-gray-400 hover:bg-white hover:text-red-600" hx-post="/borrar/{{.ID}}" hx-target="closest article" hx-swap="outerHTML" hx-confirm="¿Borrar esta consulta?">🗑</button>
+  </div>
+</article>
+{{end}}
+
+{{define "tabla"}}{{range .}}{{template "fila" .}}{{else}}<div class="px-4 py-10 text-center text-sm text-gray-500">No hay consultas con ese filtro.</div>{{end}}{{end}}
+
+{{/* ---------- Configuración: captura del bot ---------- */}}
 
 {{define "captura"}}
 <div id="captura" class="mb-4 p-3 rounded border {{if .Activa}}bg-green-50 border-green-300{{else}}bg-gray-100 border-gray-300{{end}}">
@@ -39,78 +90,175 @@
 </div>
 {{end}}
 
+{{/* ---------- Resumen: dashboard ---------- */}}
+
 {{define "stats"}}
-<div id="stats" class="mb-6 bg-white rounded shadow-sm p-3" hx-get="/stats" hx-trigger="refrescar-stats from:body, change from:#filtros" hx-include="#filtros" hx-swap="outerHTML">
-  <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-    <h2 class="font-semibold">Clases más solicitadas{{if .TituloPlan}} · {{.TituloPlan}}{{end}}</h2>
-    <span class="text-sm text-gray-500">{{.Total}} consulta(s){{if .Rango}} · {{.Rango}}{{end}}</span>
-  </div>
-  {{range .Barras}}
-  <div class="mb-3">
-    <div class="flex justify-between text-sm">
-      <span>{{.Clase}}{{if $.MostrarPlan}} <span class="text-xs text-gray-500">({{.Plan}})</span>{{end}}</span>
-      <span class="font-semibold">{{.Total}}</span>
+<div id="stats" class="space-y-4" hx-get="/stats" hx-trigger="refrescar-stats from:body" hx-include="#filtros-resumen" hx-swap="outerHTML">
+  <form id="filtros-resumen" class="flex flex-wrap items-end gap-x-6 gap-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm" hx-get="/stats" hx-target="#stats" hx-swap="outerHTML" hx-trigger="change">
+    {{template "selPlan" .F}}
+    {{template "fechas" .F}}
+    {{if or .F.Plan .F.Desde .F.Hasta}}<button type="button" class="pb-1.5 text-sm text-blue-700 underline" hx-get="/stats" hx-include="this" hx-target="#stats" hx-swap="outerHTML">Limpiar filtros</button>{{end}}
+  </form>
+
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+      <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Consultas</p>
+      <p class="mt-1 text-3xl font-bold text-gray-900">{{.Total}}</p>
+      <p class="mt-0.5 text-xs text-gray-500">{{.Clases}} clase(s) distinta(s){{if .Rango}} · {{.Rango}}{{end}}</p>
     </div>
-    <div class="h-3 bg-gray-100 rounded"><div class="h-3 rounded bg-blue-500" style="width: {{.Pct}}%"></div></div>
-    <div class="text-xs text-gray-500">Horario más pedido: {{.Horario}} ({{.HorarioTotal}})</div>
+    {{range .Estados}}
+    <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+      <p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <span class="h-2.5 w-2.5 rounded-full {{if eq .Clave "verde"}}bg-green-500{{else if eq .Clave "rojo"}}bg-red-500{{else}}bg-blue-500{{end}}"></span>{{.Etiqueta}}
+      </p>
+      <p class="mt-1 text-3xl font-bold text-gray-900">{{.Total}}</p>
+      <p class="mt-0.5 text-xs text-gray-500">{{.Pct}}% del total</p>
+    </div>
+    {{end}}
+  </div>
+
+  {{if .Total}}
+  <div class="grid gap-4 lg:grid-cols-3">
+    <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm lg:col-span-2">
+      <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="font-semibold text-gray-900">Clases más solicitadas{{if .TituloPlan}} · {{.TituloPlan}}{{end}}</h2>
+        <span class="text-xs text-gray-500">{{.Total}} consulta(s){{if .Rango}} · {{.Rango}}{{end}}</span>
+      </div>
+      <ol class="space-y-3.5">
+        {{range .Barras}}
+        <li>
+          <div class="flex items-baseline justify-between gap-3 text-sm">
+            <span class="min-w-0 font-medium text-gray-900 [overflow-wrap:anywhere]">{{.Clase}}{{if $.MostrarPlan}} <span class="ml-1 rounded-full px-2 py-0.5 text-[11px] font-medium {{if eq .Plan "nuevo"}}bg-indigo-100 text-indigo-800{{else if eq .Plan "viejo"}}bg-amber-100 text-amber-800{{else}}bg-gray-100 text-gray-600{{end}}">{{.Plan}}</span>{{end}}</span>
+            <span class="shrink-0 font-bold text-gray-900">{{.Total}}</span>
+          </div>
+          <div class="mt-1.5 h-2.5 overflow-hidden rounded-full bg-gray-100"><div class="h-2.5 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500" style="width: {{.Pct}}%"></div></div>
+          <p class="mt-1 text-xs text-gray-500">Horario más pedido: {{.Horario}} ({{.HorarioTotal}})</p>
+        </li>
+        {{end}}
+      </ol>
+    </section>
+
+    <div class="space-y-4">
+      <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+        <h2 class="mb-4 font-semibold text-gray-900">Estado de las consultas</h2>
+        <div class="flex flex-wrap items-center gap-5">
+          <div class="relative h-32 w-32 shrink-0 rounded-full" style="background: {{.Donut}}">
+            <div class="absolute inset-[20%] grid place-items-center rounded-full bg-white text-center">
+              <div><p class="text-2xl font-bold leading-none text-gray-900">{{.Total}}</p><p class="mt-1 text-[11px] text-gray-500">consultas</p></div>
+            </div>
+          </div>
+          <ul class="space-y-2 text-sm">
+            {{range .Estados}}
+            <li class="flex items-center gap-2"><span class="h-3 w-3 rounded-full {{if eq .Clave "verde"}}bg-green-500{{else if eq .Clave "rojo"}}bg-red-500{{else}}bg-blue-500{{end}}"></span><span class="text-gray-700">{{.Etiqueta}}</span><b class="text-gray-900">{{.Total}}</b><span class="text-xs text-gray-500">({{.Pct}}%)</span></li>
+            {{end}}
+          </ul>
+        </div>
+      </section>
+
+      {{if .Planes}}
+      <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+        <h2 class="mb-3 font-semibold text-gray-900">Por plan de estudios</h2>
+        {{if .TotalPlan}}
+        <div class="flex h-3 overflow-hidden rounded-full bg-gray-100">
+          {{range .Planes}}{{if .Total}}<div class="{{if eq .Clave "nuevo"}}bg-indigo-500{{else if eq .Clave "viejo"}}bg-amber-500{{else}}bg-gray-400{{end}}" style="flex: {{.Total}} 1 0%"></div>{{end}}{{end}}
+        </div>
+        {{end}}
+        <ul class="mt-3 space-y-1.5 text-sm">
+          {{range .Planes}}
+          <li class="flex items-center gap-2"><span class="h-3 w-3 rounded-full {{if eq .Clave "nuevo"}}bg-indigo-500{{else if eq .Clave "viejo"}}bg-amber-500{{else}}bg-gray-400{{end}}"></span><span class="text-gray-700">{{.Etiqueta}}</span><b class="text-gray-900">{{.Total}}</b><span class="text-xs text-gray-500">({{.Pct}}%)</span></li>
+          {{end}}
+        </ul>
+      </section>
+      {{end}}
+    </div>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-2">
+    <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+      <h2 class="mb-4 font-semibold text-gray-900">Horarios más solicitados</h2>
+      <ul class="space-y-3">
+        {{range .Horarios}}
+        <li>
+          <div class="flex items-baseline justify-between text-sm"><span class="font-medium text-gray-800">{{.Etiqueta}}</span><b class="text-gray-900">{{.Total}}</b></div>
+          <div class="mt-1 h-2.5 overflow-hidden rounded-full bg-gray-100"><div class="h-2.5 rounded-full bg-teal-500" style="width: {{.Pct}}%"></div></div>
+        </li>
+        {{end}}
+      </ul>
+    </section>
+
+    <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+      <h2 class="mb-4 font-semibold text-gray-900">Consultas por día <span class="text-xs font-normal text-gray-500">(últimos días con consultas)</span></h2>
+      <div class="flex items-end gap-2 overflow-x-auto pb-1" style="min-height: 9.5rem">
+        {{range .DiasGraf}}
+        <div class="flex min-w-[2rem] flex-1 flex-col items-center justify-end gap-1">
+          <span class="text-xs font-semibold text-gray-700">{{.Total}}</span>
+          <div class="w-full rounded-t-md bg-blue-500" style="height: {{.Alto}}px"></div>
+          <span class="text-[10px] text-gray-500">{{.Etiqueta}}</span>
+        </div>
+        {{end}}
+      </div>
+    </section>
   </div>
   {{else}}
-  <p class="text-sm text-gray-500">No hay consultas con este filtro.</p>
+  <div class="rounded-2xl border border-dashed border-gray-300 bg-white px-4 py-12 text-center text-sm text-gray-500">No hay consultas con este filtro.</div>
   {{end}}
 </div>
 {{end}}
 
+{{/* ---------- Consultas: filtros, lista y paginación ---------- */}}
+
 {{define "vista"}}
 <div id="vista">
+  <input type="hidden" id="pagina-actual" name="pagina" value="{{.Pagina}}">
+  <span hidden hx-get="/vista" hx-trigger="refrescar-vista from:body" hx-include="#filtros, #pagina-actual" hx-target="#vista" hx-swap="outerHTML"></span>
+
   {{if .SinPlan}}
-  <p class="mb-4 text-sm bg-yellow-100 border border-yellow-300 rounded p-2">
+  <p class="mb-4 rounded-xl border border-yellow-300 bg-yellow-50 p-3 text-sm text-yellow-900">
     Hay {{.SinPlan}} consulta(s) sin plan asignado. No se exportan al Excel hasta que elijas nuevo o viejo.
   </p>
   {{end}}
 
-  <form id="filtros" class="flex flex-wrap items-end gap-3 mb-3" hx-get="/vista" hx-target="#vista" hx-swap="outerHTML" hx-trigger="change">
-    <label class="text-sm">Desde<br><input type="date" name="desde" value="{{.F.Desde}}" class="border rounded p-2 bg-white"></label>
-    <label class="text-sm">Hasta<br><input type="date" name="hasta" value="{{.F.Hasta}}" class="border rounded p-2 bg-white"></label>
-    <details class="w-full">
-      <summary class="cursor-pointer text-sm text-blue-700">Filtros adicionales: plan y estado</summary>
-      <div class="flex flex-wrap items-end gap-3 mt-2 rounded bg-gray-100 p-3">
-    <label class="text-sm">Plan<br>
-      <select name="plan" class="border rounded p-1 bg-white">
-        <option value="">Todos los planes</option>
-        <option value="nuevo" {{if eq .F.Plan "nuevo"}}selected{{end}}>Plan nuevo (ISC)</option>
-        <option value="viejo" {{if eq .F.Plan "viejo"}}selected{{end}}>Plan viejo (IS)</option>
-        <option value="por_confirmar" {{if eq .F.Plan "por_confirmar"}}selected{{end}}>Por confirmar</option>
-      </select>
-    </label>
-    <label class="text-sm">Estado<br>
-      <select name="estado" class="border rounded p-1 bg-white">
-        <option value="">Todos los estados</option>
-        <option value="pendiente" {{if eq .F.Estado "pendiente"}}selected{{end}}>🟦 Pendiente</option>
-        <option value="verde" {{if eq .F.Estado "verde"}}selected{{end}}>🟩 Hay posibilidad</option>
-        <option value="rojo" {{if eq .F.Estado "rojo"}}selected{{end}}>🟥 No es posible</option>
-      </select>
-    </label>
-      </div>
-    </details>
+  <form id="filtros" class="mb-4 flex flex-wrap items-end gap-x-6 gap-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm" hx-get="/vista" hx-target="#vista" hx-swap="outerHTML" hx-trigger="change">
+    {{template "selPlan" .F}}
+    {{template "selEstado" .F}}
+    {{template "fechas" .F}}
+    {{if or .F.Plan .F.Estado .F.Desde .F.Hasta}}<button type="button" class="pb-1.5 text-sm text-blue-700 underline" hx-get="/vista" hx-target="#vista" hx-swap="outerHTML">Limpiar filtros</button>{{end}}
   </form>
 
-  <div class="flex flex-wrap gap-2 mb-4 text-sm">
-    <button class="px-2 py-1 rounded border {{if and (eq .F.Desde "") (eq .F.Hasta "")}}bg-gray-800 text-white{{else}}bg-white{{end}}"
+  <div class="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1 text-sm">
+    <button type="button" class="shrink-0 rounded-full border px-3 py-1 {{if and (eq .F.Desde "") (eq .F.Hasta "")}}border-gray-800 bg-gray-800 text-white{{else}}border-gray-200 bg-white text-gray-700 hover:bg-gray-50{{end}}"
             hx-get="/vista" hx-include="#filtros" hx-vals='{"desde":"","hasta":""}' hx-target="#vista" hx-swap="outerHTML">Todos los días</button>
     {{range .Dias}}
-    <button class="px-2 py-1 rounded border {{if and (eq $.F.Desde .Fecha) (eq $.F.Hasta .Fecha)}}bg-gray-800 text-white{{else}}bg-white{{end}}"
+    <button type="button" class="shrink-0 rounded-full border px-3 py-1 {{if and (eq $.F.Desde .Fecha) (eq $.F.Hasta .Fecha)}}border-gray-800 bg-gray-800 text-white{{else}}border-gray-200 bg-white text-gray-700 hover:bg-gray-50{{end}}"
             hx-get="/vista" hx-include="#filtros" hx-vals='{"desde":"{{.Fecha}}","hasta":"{{.Fecha}}"}' hx-target="#vista" hx-swap="outerHTML">{{.Etiqueta}} · {{.Total}}</button>
     {{end}}
   </div>
 
-  <div class="overflow-x-auto bg-white rounded shadow-sm">
-    <table class="w-full min-w-[680px] text-left">
-      <thead class="bg-gray-100 text-sm">
-        <tr><th class="p-2">Clase</th><th class="p-2">Plan</th><th class="p-2">Horario</th><th class="p-2">Mensaje</th><th class="p-2">Estado</th></tr>
-      </thead>
-      <tbody id="tabla">{{template "tabla" .Filas}}</tbody>
-    </table>
+  <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+    <div class="hidden gap-x-4 border-b border-gray-200 bg-gray-50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 md:grid md:grid-cols-[minmax(0,1.4fr)_9rem_6.5rem_minmax(0,2.2fr)_10rem]">
+      <span>Clase</span><span>Plan</span><span>Horario</span><span>Mensaje</span><span class="text-right">Estado</span>
+    </div>
+    <div id="tabla" class="">{{template "tabla" .Filas}}</div>
   </div>
+
+  {{if .Total}}
+  <nav class="mt-4 flex flex-col items-center gap-3 sm:flex-row sm:justify-between" aria-label="Paginación">
+    <p class="text-sm text-gray-600">Mostrando {{.DesdeN}}–{{.HastaN}} de {{.Total}} consulta(s)</p>
+    {{if gt .TotalPaginas 1}}
+    <div class="flex flex-wrap items-center justify-center gap-1">
+      <button type="button" class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40" {{if le .Pagina 1}}disabled{{end}}
+              hx-get="/vista" hx-include="#filtros" hx-vals='{"pagina":{{.Anterior}}}' hx-target="#vista" hx-swap="outerHTML">← Anterior</button>
+      {{range .Paginas}}
+        {{if .Puntos}}<span class="px-1 text-gray-400">…</span>
+        {{else}}<button type="button" class="min-w-[2.25rem] rounded-lg border px-2.5 py-1.5 text-sm {{if .Actual}}border-blue-600 bg-blue-600 font-semibold text-white{{else}}border-gray-200 bg-white text-gray-700 hover:bg-gray-50{{end}}" {{if .Actual}}aria-current="page"{{end}}
+              hx-get="/vista" hx-include="#filtros" hx-vals='{"pagina":{{.N}}}' hx-target="#vista" hx-swap="outerHTML">{{.N}}</button>{{end}}
+      {{end}}
+      <button type="button" class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40" {{if ge .Pagina .TotalPaginas}}disabled{{end}}
+              hx-get="/vista" hx-include="#filtros" hx-vals='{"pagina":{{.Siguiente}}}' hx-target="#vista" hx-swap="outerHTML">Siguiente →</button>
+    </div>
+    {{end}}
+  </nav>
+  {{end}}
 </div>
 {{end}}
 
@@ -123,25 +271,43 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/htmx.org@2.0.4"></script>
 </head>
-<body class="bg-gray-50 p-4 sm:p-6 max-w-6xl mx-auto" data-tab-group>
-  <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
-    <h1 class="text-xl sm:text-2xl font-bold">Consultas de apertura de secciones</h1>
-    <a href="/exportar" class="w-full sm:w-auto text-center bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">Exportar a Excel</a>
+<body class="mx-auto max-w-6xl bg-gray-50 p-4 text-gray-900 sm:p-6" data-tab-group>
+  <header class="mb-4 flex items-center justify-between gap-3">
+    <h1 class="text-lg font-bold leading-tight sm:text-2xl">Consultas de apertura de secciones</h1>
+
+    <details id="menu-excel" class="relative shrink-0">
+      <summary class="flex cursor-pointer select-none list-none items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-green-700 [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true">⬇</span> Excel
+      </summary>
+      <div class="absolute right-0 z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-gray-200 bg-white p-4 text-sm shadow-xl">
+        <p class="font-semibold text-gray-900">Exportar a Excel</p>
+        <p class="mt-1 text-gray-600">Crea un Excel nuevo a partir de tu plantilla y lo llena con las consultas. La plantilla no se modifica, así que puedes exportar las veces que quieras.</p>
+        <ul class="mt-3 space-y-1.5 text-gray-600">
+          <li><b class="text-gray-800">Consulta:</b> se redacta un texto estándar por clase y horario, con el número de estudiantes. El mensaje original no se copia.</li>
+          <li><b class="text-gray-800">Respuesta y color:</b> salen del estado que marcaste.</li>
+          <li class="flex items-center gap-2"><span aria-hidden="true">🟦</span> Pendiente: fila azul y sin respuesta.</li>
+          <li class="flex items-center gap-2"><span aria-hidden="true">🟩</span> «Hay posibilidad de apertura»: fila verde.</li>
+          <li class="flex items-center gap-2"><span aria-hidden="true">🟥</span> «Negativo, no hay posibilidad»: fila roja.</li>
+          <li>Las consultas sin plan asignado no se incluyen.</li>
+        </ul>
+        <a href="/exportar" class="mt-4 block rounded-lg bg-green-600 px-4 py-2 text-center font-medium text-white hover:bg-green-700">Descargar Excel</a>
+      </div>
+    </details>
   </header>
 
-  <nav class="flex snap-x snap-mandatory gap-1 overflow-x-auto border-b border-gray-200 mb-4 touch-pan-x" role="tablist" aria-label="Secciones del panel">
-    <button type="button" role="tab" aria-selected="true" aria-controls="tab-consultas" data-tab="tab-consultas" class="tab-button shrink-0 px-3 sm:px-4 py-2 border-b-2 border-blue-600 text-blue-700 font-medium">Consultas</button>
-    <button type="button" role="tab" aria-selected="false" aria-controls="tab-resumen" data-tab="tab-resumen" class="tab-button shrink-0 px-3 sm:px-4 py-2 border-b-2 border-transparent text-gray-600 hover:text-gray-900">Resumen</button>
-    <button type="button" role="tab" aria-selected="false" aria-controls="tab-configuracion" data-tab="tab-configuracion" class="tab-button shrink-0 px-3 sm:px-4 py-2 border-b-2 border-transparent text-gray-600 hover:text-gray-900">Configuración</button>
+  <nav class="mb-4 flex snap-x snap-mandatory gap-1 overflow-x-auto border-b border-gray-200 touch-pan-x" role="tablist" aria-label="Secciones del panel">
+    <button type="button" role="tab" aria-selected="true" aria-controls="tab-consultas" data-tab="tab-consultas" class="tab-button shrink-0 border-b-2 border-blue-600 px-3 py-2 font-medium text-blue-700 sm:px-4">Consultas</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-resumen" data-tab="tab-resumen" class="tab-button shrink-0 border-b-2 border-transparent px-3 py-2 text-gray-600 hover:text-gray-900 sm:px-4">Resumen</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-configuracion" data-tab="tab-configuracion" class="tab-button shrink-0 border-b-2 border-transparent px-3 py-2 text-gray-600 hover:text-gray-900 sm:px-4">Configuración</button>
   </nav>
 
   <section id="tab-consultas" role="tabpanel" class="tab-panel">
-    <p class="mb-3 text-sm text-gray-600">Filtra las consultas por fecha, revisa los resultados y exporta el Excel con el botón de arriba. En móvil, desliza la tabla horizontalmente para ver todas sus columnas.</p>
+    <p class="mb-3 text-sm text-gray-600">Marca cada consulta como 🟦 pendiente, 🟩 hay posibilidad o 🟥 no es posible. Ese estado define el color y la respuesta del Excel al exportar.</p>
     {{template "vista" .Vista}}
   </section>
 
   <section id="tab-resumen" role="tabpanel" class="tab-panel hidden">
-    <p class="mb-3 text-sm text-gray-600">Consulta qué clases se solicitan más y los horarios más pedidos según los filtros de consultas.</p>
+    <p class="mb-3 text-sm text-gray-600">Qué clases se piden más, en qué horarios y cómo van las respuestas. Elige un plan o un rango de fechas para filtrar.</p>
     {{template "stats" .Vista.Stats}}
   </section>
 
@@ -154,6 +320,10 @@
   </section>
 
   <script>
+    document.addEventListener('click', (event) => {
+      const menu = document.getElementById('menu-excel');
+      if (menu && menu.open && !menu.contains(event.target)) menu.open = false;
+    });
     document.addEventListener('click', (event) => {
       const button = event.target.closest('.tab-button');
       if (!button) return;

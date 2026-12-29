@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 )
 
 //go:embed templates/*.html
@@ -28,6 +29,15 @@ type datosStats struct {
 	MostrarPlan bool
 	TituloPlan  string
 	Rango       string
+
+	// dashboard
+	Clases    int
+	Estados   []Porcion // pendiente, verde y rojo
+	Donut     template.CSS
+	Horarios  []BarraH
+	DiasGraf  []Columna
+	Planes    []Porcion // solo cuando no hay un plan elegido
+	TotalPlan int
 }
 
 type datosVista struct {
@@ -36,6 +46,11 @@ type datosVista struct {
 	Dias    []Dia
 	Stats   datosStats
 	SinPlan int
+
+	Pagina, TotalPaginas, Total int
+	DesdeN, HastaN              int
+	Anterior, Siguiente         int
+	Paginas                     []ItemPagina
 }
 
 type datosPanel struct {
@@ -129,28 +144,83 @@ func armarStats(f Filtro) (datosStats, error) {
 	s.TituloPlan = map[string]string{
 		"nuevo": "Plan nuevo (ISC)", "viejo": "Plan viejo (IS)", "por_confirmar": "Por confirmar",
 	}[f.Plan]
-	return s, err
+	if err != nil {
+		return s, err
+	}
+	est, err := conteoPor("estado", f, false)
+	if err != nil {
+		return s, err
+	}
+	s.Estados = armarPorciones(est, []string{"pendiente", "verde", "rojo"},
+		map[string]string{"pendiente": "Pendientes", "verde": "Hay posibilidad", "rojo": "No es posible"})
+	s.Donut = gradienteDonut(s.Estados)
+	if s.Clases, err = clasesDistintas(f); err != nil {
+		return s, err
+	}
+	if s.Horarios, err = horariosPedidos(f, 8); err != nil {
+		return s, err
+	}
+	if s.DiasGraf, err = consultasPorDia(f); err != nil {
+		return s, err
+	}
+	if f.Plan == "" {
+		pl, err := conteoPor("plan", Filtro{Desde: f.Desde, Hasta: f.Hasta}, false)
+		if err != nil {
+			return s, err
+		}
+		s.Planes = armarPorciones(pl, []string{"nuevo", "viejo", "por_confirmar"},
+			map[string]string{"nuevo": "Plan nuevo", "viejo": "Plan viejo", "por_confirmar": "Por confirmar"})
+		for _, p := range s.Planes {
+			s.TotalPlan += p.Total
+		}
+	}
+	return s, nil
 }
 
-func armarVista(f Filtro) (datosVista, error) {
+func armarVista(f Filtro, pagina int) (datosVista, error) {
 	v := datosVista{F: f, SinPlan: contarSinPlan()}
 	var err error
-	if v.Filas, err = filas(f); err != nil {
+	if v.Total, err = contarFilas(f); err != nil {
 		return v, err
 	}
-	if v.Dias, err = diasConConsultas(f); err != nil {
+	v.TotalPaginas = totalPaginas(v.Total)
+	if pagina < 1 {
+		pagina = 1
+	}
+	if pagina > v.TotalPaginas {
+		pagina = v.TotalPaginas
+	}
+	v.Pagina, v.Anterior, v.Siguiente = pagina, pagina-1, pagina+1
+	if v.Filas, err = filasPagina(f, pagina); err != nil {
 		return v, err
 	}
-	v.Stats, err = armarStats(f)
+	if len(v.Filas) > 0 {
+		v.DesdeN = (pagina-1)*tamPagina + 1
+		v.HastaN = v.DesdeN + len(v.Filas) - 1
+	}
+	v.Paginas = itemsPagina(pagina, v.TotalPaginas)
+	v.Dias, err = diasConConsultas(f)
 	return v, err
+}
+
+func paginaDe(r *http.Request) int {
+	n, err := strconv.Atoi(r.URL.Query().Get("pagina"))
+	if err != nil || n < 1 {
+		return 1
+	}
+	return n
 }
 
 func iniciarWeb() {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		v, err := armarVista(Filtro{})
+		v, err := armarVista(Filtro{}, 1)
 		if err != nil {
+			falla(w, err)
+			return
+		}
+		if v.Stats, err = armarStats(Filtro{}); err != nil {
 			falla(w, err)
 			return
 		}
@@ -159,7 +229,7 @@ func iniciarWeb() {
 
 	// Filtros, botones de días y tabla: todo se recarga junto.
 	mux.HandleFunc("GET /vista", func(w http.ResponseWriter, r *http.Request) {
-		v, err := armarVista(filtroDe(r))
+		v, err := armarVista(filtroDe(r), paginaDe(r))
 		if err != nil {
 			falla(w, err)
 			return
@@ -219,6 +289,7 @@ func iniciarWeb() {
 			falla(w, err)
 			return
 		}
+		w.Header().Set("HX-Trigger", "refrescar-stats")
 		devolverFila(w, id)
 	})
 
@@ -242,7 +313,7 @@ func iniciarWeb() {
 			falla(w, err)
 			return
 		}
-		w.Header().Set("HX-Trigger", "refrescar-stats")
+		w.Header().Set("HX-Trigger", "refrescar-stats, refrescar-vista")
 		w.WriteHeader(http.StatusOK) // respuesta vacía: HTMX quita la fila
 	})
 
